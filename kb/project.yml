@@ -12,6 +12,6 @@ targets:
     platform: iOS
     sources: [uitests]
     dependencies: [{target: Host}]
-    settings: {PRODUCT_BUNDLE_IDENTIFIER: dev.kb.uitests}
+    settings: {PRODUCT_BUNDLE_IDENTIFIER: dev.kb.uitests, SWIFT_OBJC_BRIDGING_HEADER: uitests/Bridging.h}
 schemes:
   KB: {build: {targets: {Host: all, KBUITests: [test]}}, test: {targets: [KBUITests]}}

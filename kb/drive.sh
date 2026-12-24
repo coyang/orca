@@ -1,34 +1,35 @@
 #!/bin/bash
-# Boots an iPad, turns on windowed apps, then runs the same steps on main's JS and the PR's JS.
 set -uxo pipefail
 OUT=/tmp/kb-out; mkdir -p $OUT
 tar -xzf "$APPS/apps.tgz" -C "$APPS"
-xcrun simctl list runtimes; 
-brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+(brew list xcodegen >/dev/null 2>&1 || brew install xcodegen) >/dev/null 2>&1
+bash kb/host.sh 2>&1 | tee $OUT/host.log | tail -40
 (cd kb && xcodegen)
 RT=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; print(sorted(r,key=lambda x:[int(v) for v in x["version"].split(".")])[-1]["identifier"])')
-DT=$(xcrun simctl list devicetypes | grep -m1 -E "iPad Pro 11-inch" | sed -E 's/.*\((com.apple[^)]*)\).*/\1/')
-UDID=$(xcrun simctl create kb-ipad "$DT" "$RT"); echo "$DT $RT $UDID" | tee $OUT/device.txt
-xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b
-KEY=/tmp/kb-key.json; MOCK_WORKTREE_COUNT=12 PORT=6779 MOCK_SERVER_KEY_FILE=$KEY node kb/mock-server.cjs > $OUT/mock.log 2>&1 &
-sleep 3; PUB=$(python3 - <<'P'
-import json;d=json.load(open('/tmp/kb-key.json'));print(d.get('publicKeyB64') or d.get('publicKey') or d)
-P
-); head -c 400 $OUT/mock.log
-export PAIR=$(PUB="$PUB" python3 -c 'import json,base64,os;print("orca://pair?code="+base64.urlsafe_b64encode(json.dumps({"v":2,"endpoint":"ws://127.0.0.1:6779","deviceToken":"mock-device-token","publicKeyB64":os.environ["PUB"]}).encode()).decode().rstrip("="))')
-xcodebuild build-for-testing -project kb/KB.xcodeproj -scheme KB -destination "id=$UDID" -derivedDataPath /tmp/kbdd > $OUT/build-tests.log 2>&1 || { tail -40 $OUT/build-tests.log; exit 1; }
-t() { # t VARIANT TEST
-  TEST_RUNNER_PAIR="$PAIR" TEST_RUNNER_VARIANT=$1 xcodebuild test-without-building -project kb/KB.xcodeproj -scheme KB -destination "id=$UDID" -derivedDataPath /tmp/kbdd \
-    -only-testing:KBUITests/KB/$2 > $OUT/$1-$2.log 2>&1; echo "$1 $2 exit $?"; grep -E "KB:|error:|passed|failed" $OUT/$1-$2.log | tail -40; }
-t setup testSettings
-xcrun simctl spawn $UDID log stream --level debug --predicate 'eventMessage CONTAINS "KB78142"' --style compact > $OUT/kb-events.log 2>&1 &
-APP="$APPS/after/Orca.app"
-xcrun simctl install $UDID "$APP"
-t after testPair
-t after testKeyboard
-cp "$APPS/before/main.jsbundle" "$APP/main.jsbundle"; codesign --force --sign - "$APP" || true
-echo "==== BEFORE" >> $OUT/kb-events.log
-xcrun simctl install $UDID "$APP"
-t before testKeyboard
-cat $OUT/kb-events.log | sed -E 's/^.*KB78142/KB/' | tail -150
+dt() { xcrun simctl list devicetypes | grep -m1 -E "$1" | sed -E 's/.*\((com.apple[^)]*)\).*/\1/'; }
+PAD=$(xcrun simctl create kb-ipad "$(dt 'iPad Pro 11-inch')" "$RT"); PHONE=$(xcrun simctl create kb-phone "$(dt 'iPhone 17 \(')" "$RT")
+xcrun simctl boot $PAD; xcrun simctl bootstatus $PAD -b >/dev/null
+xcodebuild build-for-testing -project kb/KB.xcodeproj -scheme KB -destination "id=$PAD" -derivedDataPath /tmp/kbdd > $OUT/build-tests.log 2>&1 || { tail -40 $OUT/build-tests.log; exit 1; }
+AFTER="$APPS/after/Orca.app"; BEFORE="$APPS/b/Orca.app"; mkdir -p "$APPS/b"; ditto "$AFTER" "$BEFORE"; cp "$APPS/before/main.jsbundle" "$BEFORE/main.jsbundle"; codesign --force --sign - --preserve-metadata=entitlements "$BEFORE"
+t() { # t UDID VARIANT TEST
+  TEST_RUNNER_PAIR="$(cat /tmp/kb-pair)" TEST_RUNNER_VARIANT=$2 xcodebuild test-without-building -project kb/KB.xcodeproj -scheme KB -destination "id=$1" -derivedDataPath /tmp/kbdd \
+    -only-testing:KBUITests/KB/$3 > $OUT/$2-$3.log 2>&1; echo "== $2 $3 exit $?"; grep -E "KB:|error:" $OUT/$2-$3.log | cut -c1-300; }
+events() { xcrun simctl spawn $1 log stream --level debug --predicate 'eventMessage CONTAINS "KB78142"' --style compact > $OUT/$2-events.log 2>&1 & echo $! > /tmp/ev.pid; }
+set +x
+run() { # run UDID KIND TESTS...
+  local u=$1 k=$2; shift 2
+  xcrun simctl install $u "$AFTER"; t $u $k-after testPair
+  for v in after before; do
+    [ $v = after ] && A="$AFTER" || A="$BEFORE"
+    xcrun simctl install $u "$A"; events $u $k-$v
+    for x in "$@"; do t $u $k-$v $x; done
+    kill "$(cat /tmp/ev.pid)"
+    echo "== events $k-$v"; sed -E 's/^([^ ]+ [^ ]+).*KB78142/\1/' $OUT/$k-$v-events.log | cut -c12- | tail -120
+  done
+}
+t $PAD pad testSettings
+run $PAD pad testHome testHost
+xcrun simctl shutdown $PAD
+xcrun simctl boot $PHONE; xcrun simctl bootstatus $PHONE -b >/dev/null
+run $PHONE phone testPhone
 exit 0
