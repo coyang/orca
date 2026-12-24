@@ -40,9 +40,9 @@ final class KB: XCTestCase {
     app.open(URL(string: env["PAIR"]!)!); wait(4)
     let pair = app.buttons["Pair"].firstMatch
     if pair.waitForExistence(timeout: 15) { pair.tap() }
-    for label in ["Use chat", "Not now"] {
+    for label in ["Use chat", "Skip notifications for now"] {
       let b = app.buttons[label].firstMatch
-      if b.waitForExistence(timeout: 30) { b.tap(); wait(2) }
+      if b.waitForExistence(timeout: 30) { tapIn(b); wait(2) }
     }
     wait(4); shot("paired"); dump(app, "paired")
   }
@@ -103,6 +103,7 @@ final class KB: XCTestCase {
   func testHome() {
     continueAfterFailure = true; tag = "home-"
     app.launch(); wait(6)
+    let skip = app.buttons["Skip notifications for now"].firstMatch; if skip.exists { tapIn(skip); wait(3) }
     let tab = app.buttons["Sessions"].firstMatch
     if tab.waitForExistence(timeout: 10) { tapIn(tab) }
     wait(3); shot("start"); dump(app, "start")
@@ -113,6 +114,7 @@ final class KB: XCTestCase {
 
   func openChat() {
     app.launch(); wait(6)
+    let skip = app.buttons["Skip notifications for now"].firstMatch; if skip.exists { tapIn(skip); wait(3) }
     let tab = app.buttons["Sessions"].firstMatch
     if tab.waitForExistence(timeout: 10) { tapIn(tab) }
     wait(3)
@@ -139,6 +141,7 @@ final class KB: XCTestCase {
   func testPhone() {
     continueAfterFailure = true; tag = "phone-"
     app.launch(); wait(6)
+    let skip = app.buttons["Skip notifications for now"].firstMatch; if skip.exists { tapIn(skip); wait(3) }
     let tab = app.buttons["Sessions"].firstMatch
     if tab.waitForExistence(timeout: 10) { tapIn(tab) }
     wait(3)
