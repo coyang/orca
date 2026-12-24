@@ -93,7 +93,7 @@ final class KB: XCTestCase {
     let hide = [app.keyboards.buttons["Hide keyboard"].firstMatch, sb.keyboards.buttons["Hide keyboard"].firstMatch,
       app.buttons["Hide keyboard"].firstMatch, app.keyboards.buttons["dismiss"].firstMatch].first { $0.exists }
     log("hide key \(hide != nil)")
-    if hide != nil { tapAt(805, 1172) }; wait(2); state("e-hidden-by-key", field)
+    if hide != nil && tag == "home-" { tapAt(805, 1172) }; wait(2); state("e-hidden-by-key", field)
     resize(790, 1000); state("f-grown-after-hide", field)
     tapIn(field); wait(2); state("g-keyboard-overlaps", field)
     resize(790, 640); state("h-shrunk-with-keyboard", field)
@@ -112,6 +112,12 @@ final class KB: XCTestCase {
       tapIn(f); wait(3); state("\(n)-again", f)
       let hide2 = app.keyboards.buttons["Hide keyboard"].firstMatch; if hide2.exists { tapIn(hide2) }; wait(3)
     }
+  }
+
+  func testRestore() {
+    continueAfterFailure = true; tag = "restore-"
+    app.launch(); wait(6); let f = app.textFields.firstMatch
+    for i in 0..<3 { tapIn(f); wait(2.5); state("\(i)", f) }
   }
 
   func testHome() {
