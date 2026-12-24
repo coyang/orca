@@ -128,13 +128,12 @@ final class KB: XCTestCase {
 
   func openChat() {
     app.launch(); wait(6)
-    let skip = app.buttons["Skip notifications for now"].firstMatch; if skip.exists { tapIn(skip); wait(3) }
-    let tab = app.buttons["Sessions"].firstMatch
-    if tab.waitForExistence(timeout: 10) { tapIn(tab) }
-    wait(3)
-    let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'login-form'")).firstMatch
-    if row.waitForExistence(timeout: 10) { tapIn(row) }
-    _ = app.webViews.textViews.firstMatch.waitForExistence(timeout: 60)
+    let pc = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open '")).firstMatch
+    if pc.waitForExistence(timeout: 20) { tapIn(pc) }
+    let row = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'login-form'")).firstMatch
+    log("row \(row.waitForExistence(timeout: 60))"); wait(3); shot("computer"); dump(app, "computer")
+    if row.exists { tapIn(row) }
+    log("composer \(app.webViews.textViews.firstMatch.waitForExistence(timeout: 45))")
     wait(3); shot("chat"); dump(app, "chat")
   }
 
