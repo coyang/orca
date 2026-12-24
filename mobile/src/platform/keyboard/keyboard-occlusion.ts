@@ -121,6 +121,7 @@ function observeSoftKeyboard(): void {
       }
     })
     subscribeKeyboardInset((keyboardInset) => {
+      console.error(`KB78142 native inset ${keyboardInset} hiding=${hiding}`)
       if (!hiding) {
         correctHeight(keyboardInset, 0)
       }
@@ -155,3 +156,13 @@ export function measuredSoftKeyboardHeight(): number | null {
 export function useKeyboardOcclusion(): number {
   return useSoftKeyboard().height
 }
+
+// SCRATCH LOGGING
+for (const name of ['keyboardWillShow','keyboardDidShow','keyboardWillHide','keyboardDidHide','keyboardWillChangeFrame','keyboardDidChangeFrame'] as const) {
+  Keyboard.addListener(name, (e) => {
+    const w = Dimensions.get('window')
+    const f = e.endCoordinates
+    console.error(`KB78142 ${name} x=${f.screenX} y=${f.screenY} w=${f.width} h=${f.height} win=${w.width}x${w.height}`)
+  })
+}
+subscribeSoftKeyboard((h, d) => console.error(`KB78142 REPORT show ${h} ${d}`), (d) => console.error(`KB78142 REPORT hide ${d}`))

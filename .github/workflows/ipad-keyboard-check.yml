@@ -1,0 +1,81 @@
+name: iPad keyboard check (scratch)
+on:
+  push:
+    branches: ['scratch/ipad-keyboard-check']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 90
+    outputs:
+      run: ${{ steps.reuse.outputs.run }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            config
+            kb
+            mobile
+            resources/icon-source
+            src/packages
+            src/shared
+      - id: reuse
+        run: echo "run=$(cat kb/app-run-id 2>/dev/null || echo ${{ github.run_id }})" >> "$GITHUB_OUTPUT"
+      - if: steps.reuse.outputs.run == github.run_id
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - if: steps.reuse.outputs.run == github.run_id
+        uses: pnpm/setup@v2
+        with:
+          install: false
+      - if: steps.reuse.outputs.run == github.run_id
+        working-directory: mobile
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set -euxo pipefail
+          xcodebuild -version
+          pnpm install --frozen-lockfile
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install)
+          xcodebuild -workspace ios/Orca.xcworkspace -scheme Orca -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || { grep -E "error:|\*\*" "$RUNNER_TEMP/xcodebuild.log" | tail -60; tail -40 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/apps/after" "$RUNNER_TEMP/apps/before" "$RUNNER_TEMP/b"
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/Orca.app"
+          ditto "$APP" "$RUNNER_TEMP/apps/after/Orca.app"
+          cp -R ../kb/before/mobile/ .
+          npx expo export:embed --platform ios --dev false --entry-file index.js --bundle-output "$RUNNER_TEMP/b/main.jsbundle" --assets-dest "$RUNNER_TEMP/b"
+          cp "$RUNNER_TEMP/b/main.jsbundle" "$RUNNER_TEMP/apps/before/main.jsbundle"
+          (cd "$RUNNER_TEMP/apps" && tar -czf ../apps.tgz .)
+      - if: steps.reuse.outputs.run == github.run_id
+        uses: actions/upload-artifact@v7
+        with:
+          name: apps
+          path: ${{ runner.temp }}/apps.tgz
+  drive:
+    needs: app
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: kb
+      - uses: actions/download-artifact@v8
+        with:
+          name: apps
+          path: ${{ runner.temp }}/apps
+          run-id: ${{ needs.app.outputs.run }}
+          github-token: ${{ github.token }}
+      - run: bash kb/drive.sh
+        env:
+          APPS: ${{ runner.temp }}/apps
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kb-out
+          path: /tmp/kb-out
