@@ -50,7 +50,7 @@ final class KB: XCTestCase {
   /// XCUITest reports a windowed iPad app at (0, 0), so find it on screen: its page is neutral and light, the wallpaper is not.
   func origin() -> CGPoint {
     let f = app.frame
-    if f.width > 830 && f.height > 1200 { return .zero }
+    if UIDevice.current.userInterfaceIdiom == .phone || (f.width > 830 && f.height > 1200) { return .zero }
     guard let cg = XCUIScreen.main.screenshot().image.cgImage, let data = cg.dataProvider?.data, let p = CFDataGetBytePtr(data) else { return .zero }
     let k = cg.width / 834, bpp = cg.bitsPerPixel / 8
     func light(_ x: Int, _ y: Int) -> Bool {
@@ -74,7 +74,7 @@ final class KB: XCTestCase {
   }
   func move(_ dy: CGFloat) {
     let o = origin(), a = CGPoint(x: o.x + app.frame.width / 2, y: o.y + 12)
-    slide(a, CGPoint(x: a.x, y: max(6, a.y + dy)))
+    slide(a, CGPoint(x: a.x, y: max(44, a.y + dy)))
   }
   func state(_ name: String, _ field: XCUIElement) {
     let origin = self.origin()
