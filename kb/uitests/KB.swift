@@ -63,7 +63,7 @@ final class KB: XCTestCase {
   }
   func drag(_ p: [[Double]]) { var e: NSError?; if !DZDrag(p.map { $0.map { NSNumber(value: $0) } }, &e) { log("drag failed \(String(describing: e))") } }
   func tapAt(_ x: Double, _ y: Double) { drag([[x, y, 0], [x, y, 0.06]]) }
-  func tapIn(_ e: XCUIElement) { let o = origin(), f = e.frame; tapAt(o.x + f.midX, o.y + f.midY) }
+  func tapIn(_ e: XCUIElement) { let f = e.frame; tapAt(f.midX, f.midY) }
   func slide(_ a: CGPoint, _ b: CGPoint) { drag([[a.x, a.y, 0], [a.x, a.y, 0.5], [b.x, b.y, 1.3], [b.x, b.y, 1.7]]); wait(1.5) }
   func resize(_ w: CGFloat, _ h: CGFloat) {
     for _ in 0..<5 {
@@ -79,7 +79,7 @@ final class KB: XCTestCase {
   func state(_ name: String, _ field: XCUIElement) {
     let origin = self.origin()
     let kb = sb.keyboards.firstMatch, akb = app.keyboards.firstMatch
-    log("\(tag)\(name) window=\(app.frame.size) origin=\(origin) field=\(field.exists ? "\(field.frame)" : "none") gapBelow=\(field.exists ? app.frame.height - field.frame.maxY : -1) keyboard=\(akb.exists ? "\(akb.frame)" : kb.exists ? "sb \(kb.frame)" : "none")")
+    log("\(tag)\(name) window=\(app.frame.size) origin=\(origin) field=\(field.exists ? "\(field.frame)" : "none") gapBelow=\(field.exists ? origin.y + app.frame.height - field.frame.maxY : -1) keyboard=\(akb.exists ? "\(akb.frame)" : kb.exists ? "sb \(kb.frame)" : "none")")
     shot(name)
   }
 
