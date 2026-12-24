@@ -60,7 +60,7 @@ jobs:
   drive:
     needs: app
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v6
         with:
@@ -77,5 +77,145 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: kb-out
+          name: out-0
           path: /tmp/kb-out
+      - name: cmd 1
+        run: bash kb/cmd.sh 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-1
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 2
+        run: bash kb/cmd.sh 2
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-2
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 3
+        run: bash kb/cmd.sh 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-3
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 4
+        run: bash kb/cmd.sh 4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-4
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 5
+        run: bash kb/cmd.sh 5
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-5
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 6
+        run: bash kb/cmd.sh 6
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-6
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 7
+        run: bash kb/cmd.sh 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-7
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 8
+        run: bash kb/cmd.sh 8
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-8
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 9
+        run: bash kb/cmd.sh 9
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-9
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 10
+        run: bash kb/cmd.sh 10
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-10
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 11
+        run: bash kb/cmd.sh 11
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-11
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 12
+        run: bash kb/cmd.sh 12
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-12
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 13
+        run: bash kb/cmd.sh 13
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-13
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 14
+        run: bash kb/cmd.sh 14
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-14
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 15
+        run: bash kb/cmd.sh 15
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-15
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 16
+        run: bash kb/cmd.sh 16
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-16
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 17
+        run: bash kb/cmd.sh 17
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-17
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 18
+        run: bash kb/cmd.sh 18
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-18
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 19
+        run: bash kb/cmd.sh 19
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-19
+          path: /tmp/kb-out
+          if-no-files-found: ignore
+      - name: cmd 20
+        run: bash kb/cmd.sh 20
+      - uses: actions/upload-artifact@v7
+        with:
+          name: out-20
+          path: /tmp/kb-out
+          if-no-files-found: ignore

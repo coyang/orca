@@ -10,7 +10,8 @@ IP=$(ipconfig getifaddr en0 || ipconfig getifaddr en1)
 "$PWD/$CLI" serve --port 6899 --bind "$IP" --mobile-pairing > /tmp/kb-out/serve.log 2>&1 &
 for i in $(seq 60); do grep -q "Pairing URL" /tmp/kb-out/serve.log && break; sleep 2; done
 grep -o 'orca://pair?code=[A-Za-z0-9_-]*' /tmp/kb-out/serve.log | head -1 > /tmp/kb-pair
-bash "$GITHUB_WORKSPACE/kb/seed.sh" /tmp/orcahost/demo "$PWD/$CLI" > /tmp/kb-out/seed.log 2>&1
+bash "$GITHUB_WORKSPACE/kb/seed.sh" /private/tmp/orcahost/demo "$PWD/$CLI" > /tmp/kb-out/seed.log 2>&1
 W=$("$PWD/$CLI" worktree list --json | python3 -c 'import json,sys; print([w["path"] for w in json.load(sys.stdin)["result"]["worktrees"] if w["displayName"]=="login-form"][0])')
 "$PWD/$CLI" agent launch --agent claude --surface chat --worktree "path:$W" --json | head -c 600
-wc -c /tmp/kb-pair
+"$PWD/$CLI" pair --mobile --address "$IP" --json | grep -o 'orca://pair?code=[A-Za-z0-9_-]*' | head -1 > /tmp/kb-pair-phone
+wc -c /tmp/kb-pair /tmp/kb-pair-phone

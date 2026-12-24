@@ -40,25 +40,44 @@ final class KB: XCTestCase {
     app.open(URL(string: env["PAIR"]!)!); wait(4)
     let pair = app.buttons["Pair"].firstMatch
     if pair.waitForExistence(timeout: 15) { pair.tap() }
-    wait(12); shot("paired"); dump(app, "paired")
+    for label in ["Use chat", "Not now"] {
+      let b = app.buttons[label].firstMatch
+      if b.waitForExistence(timeout: 30) { b.tap(); wait(2) }
+    }
+    wait(4); shot("paired"); dump(app, "paired")
   }
 
+  /// XCUITest reports a windowed iPad app at (0, 0), so find it on screen: its page is neutral and light, the wallpaper is not.
+  func origin() -> CGPoint {
+    let f = app.frame
+    if f.width > 830 && f.height > 1200 { return .zero }
+    guard let cg = XCUIScreen.main.screenshot().image.cgImage, let data = cg.dataProvider?.data, let p = CFDataGetBytePtr(data) else { return .zero }
+    let k = cg.width / 834, bpp = cg.bitsPerPixel / 8
+    func light(_ x: Int, _ y: Int) -> Bool {
+      let o = y * k * cg.bytesPerRow + x * k * bpp; let r = Int(p[o]), g = Int(p[o + 1]), b = Int(p[o + 2])
+      return min(r, g, b) > 236 && max(r, g, b) - min(r, g, b) < 5
+    }
+    var y = 0; while y < 1200 && !(0..<14).allSatisfy({ light(417, min(1209, y + $0)) }) { y += 1 }
+    var x = 0; while x < 800 && !(0..<14).allSatisfy({ light(min(833, x + $0), min(1209, y + 60)) }) { x += 1 }
+    return CGPoint(x: x, y: y)
+  }
+  func drag(_ p: [[Double]]) { var e: NSError?; if !DZDrag(p.map { $0.map { NSNumber(value: $0) } }, &e) { log("drag failed \(String(describing: e))") } }
+  func tapAt(_ x: Double, _ y: Double) { drag([[x, y, 0], [x, y, 0.06]]) }
+  func tapIn(_ e: XCUIElement) { let o = origin(), f = e.frame; tapAt(o.x + f.midX, o.y + f.midY) }
+  func slide(_ a: CGPoint, _ b: CGPoint) { drag([[a.x, a.y, 0], [a.x, a.y, 0.5], [b.x, b.y, 1.3], [b.x, b.y, 1.7]]); wait(1.5) }
   func resize(_ w: CGFloat, _ h: CGFloat) {
     for _ in 0..<5 {
-      let f = app.frame
-      if abs(f.width - w) < 25 && abs(f.height - h) < 25 { break }
-      let from = inApp(f.width - 4, f.height - 4)
-      from.press(forDuration: 0.4, thenDragTo: from.withOffset(CGVector(dx: (w - f.width) / 2, dy: (h - f.height) / 2)))
-      wait(1.2)
+      let f = app.frame; if abs(f.width - w) < 25 && abs(f.height - h) < 25 { break }
+      let o = origin(), c = CGPoint(x: min(831, o.x + f.width - 4), y: min(1207, o.y + f.height - 4))
+      slide(c, CGPoint(x: min(831, c.x + (w - f.width) / 2), y: min(1207, c.y + (h - f.height) / 2)))
     }
   }
   func move(_ dy: CGFloat) {
-    let from = inApp(app.frame.width / 2, 10)
-    from.press(forDuration: 0.3, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)))
-    wait(1.8)
+    let o = origin(), a = CGPoint(x: o.x + app.frame.width / 2, y: o.y + 12)
+    slide(a, CGPoint(x: a.x, y: max(6, a.y + dy)))
   }
   func state(_ name: String, _ field: XCUIElement) {
-    let origin = inApp(0, 0).screenPoint
+    let origin = self.origin()
     let kb = sb.keyboards.firstMatch, akb = app.keyboards.firstMatch
     log("\(tag)\(name) window=\(app.frame.size) origin=\(origin) field=\(field.exists ? "\(field.frame)" : "none") gapBelow=\(field.exists ? app.frame.height - field.frame.maxY : -1) keyboard=\(akb.exists ? "\(akb.frame)" : kb.exists ? "sb \(kb.frame)" : "none")")
     shot(name)
@@ -68,7 +87,7 @@ final class KB: XCTestCase {
   func scenario(_ field: XCUIElement, close: () -> Void) {
     resize(700, 560); move(-600); state("a-small-at-top", field)
     guard field.exists else { dump(app, "nofield"); return }
-    field.tap(); wait(2); state("b-keyboard-outside", field); dump(app, "keyboard")
+    tapIn(field); wait(2); state("b-keyboard-outside", field); dump(app, "keyboard")
     move(330); state("c-moved-down-over-keyboard", field)
     move(-600); state("d-moved-back-up", field)
     let hide = [app.keyboards.buttons["Hide keyboard"].firstMatch, sb.keyboards.buttons["Hide keyboard"].firstMatch,
@@ -76,7 +95,7 @@ final class KB: XCTestCase {
     log("hide key \(hide != nil)")
     hide?.tap(); wait(2); state("e-hidden-by-key", field)
     resize(700, 1000); state("f-grown-after-hide", field)
-    field.tap(); wait(2); state("g-keyboard-overlaps", field)
+    tapIn(field); wait(2); state("g-keyboard-overlaps", field)
     resize(700, 560); state("h-shrunk-with-keyboard", field)
     close(); wait(2); state("i-closed", field)
   }
@@ -85,20 +104,20 @@ final class KB: XCTestCase {
     continueAfterFailure = true; tag = "home-"
     app.launch(); wait(6)
     let tab = app.buttons["Sessions"].firstMatch
-    if tab.waitForExistence(timeout: 10) { tab.tap() }
+    if tab.waitForExistence(timeout: 10) { tapIn(tab) }
     wait(3); shot("start"); dump(app, "start")
     scenario(app.textFields.firstMatch) {
-      let c = app.buttons["Close search"].firstMatch; if c.exists { c.tap() }
+      let c = app.buttons["Close search"].firstMatch; if c.exists { tapIn(c) }
     }
   }
 
   func openChat() {
     app.launch(); wait(6)
     let tab = app.buttons["Sessions"].firstMatch
-    if tab.waitForExistence(timeout: 10) { tab.tap() }
+    if tab.waitForExistence(timeout: 10) { tapIn(tab) }
     wait(3)
     let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'login-form'")).firstMatch
-    if row.waitForExistence(timeout: 10) { row.tap() }
+    if row.waitForExistence(timeout: 10) { tapIn(row) }
     _ = app.webViews.textViews.firstMatch.waitForExistence(timeout: 60)
     wait(3); shot("chat"); dump(app, "chat")
   }
@@ -106,28 +125,26 @@ final class KB: XCTestCase {
   func testHost() {
     continueAfterFailure = true; tag = "host-"
     openChat()
-    scenario(app.webViews.textViews.firstMatch) { inApp(app.frame.width * 0.7, 150).tap() }
+    scenario(app.webViews.textViews.firstMatch) { let o = origin(); tapAt(o.x + app.frame.width * 0.7, o.y + 130) }
     // The sidebar's own search field, and its last row.
     let search = app.webViews.textFields.firstMatch
     if search.exists {
-      state("j-sidebar", search); search.tap(); wait(2); state("k-sidebar-search", search); dump(app, "sidebar")
-      let c = app.buttons["Close search"].firstMatch; if c.exists { c.tap(); wait(1) }
-      for _ in 0..<4 { inApp(120, 400).press(forDuration: 0.05, thenDragTo: inApp(120, 120)); wait(0.6) }
+      state("j-sidebar", search); tapIn(search); wait(2); state("k-sidebar-search", search); dump(app, "sidebar")
+      let c = app.buttons["Close search"].firstMatch; if c.exists { tapIn(c); wait(1) }
+      for _ in 0..<4 { let o = origin(); drag([[o.x + 120, o.y + 400, 0], [o.x + 120, o.y + 130, 0.3]]); wait(0.6) }
       wait(1); state("l-sidebar-scrolled-to-end", search); dump(app, "sidebar-end")
     }
   }
-
-  func drag(_ p: [[Double]]) { var e: NSError?; _ = DZDrag(p.map { $0.map { NSNumber(value: $0) } }, &e) }
 
   func testPhone() {
     continueAfterFailure = true; tag = "phone-"
     app.launch(); wait(6)
     let tab = app.buttons["Sessions"].firstMatch
-    if tab.waitForExistence(timeout: 10) { tab.tap() }
+    if tab.waitForExistence(timeout: 10) { tapIn(tab) }
     wait(3)
     let s = app.textFields.firstMatch
     state("a-home", s); if s.exists { s.tap(); wait(2); state("b-home-search", s) }
-    let c = app.buttons["Close search"].firstMatch; if c.exists { c.tap(); wait(2); state("c-home-closed", s) }
+    let c = app.buttons["Close search"].firstMatch; if c.exists { tapIn(c); wait(2); state("c-home-closed", s) }
     openChat()
     let m = app.webViews.textViews.firstMatch
     guard m.exists else { return }
