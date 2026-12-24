@@ -1,7 +1,7 @@
 import XCTest
 
 final class KB: XCTestCase {
-  let app = XCUIApplication(bundleIdentifier: "com.stably.orca.mobile")
+  var app = XCUIApplication(bundleIdentifier: "com.stably.orca.mobile")
   let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   let env = ProcessInfo.processInfo.environment
   var variant: String { env["VARIANT"] ?? "x" }
@@ -98,6 +98,20 @@ final class KB: XCTestCase {
     tapIn(field); wait(2); state("g-keyboard-overlaps", field)
     resize(700, 560); state("h-shrunk-with-keyboard", field)
     close(); wait(2); state("i-closed", field)
+  }
+
+  func testProbe() {
+    continueAfterFailure = true; tag = "probe-"
+    app = XCUIApplication(bundleIdentifier: "dev.kb.host"); app.launch(); wait(2)
+    let f = app.textFields.firstMatch
+    for (n, w, h) in [("full", 0, 0), ("small", 700, 560)] {
+      if w > 0 { resize(CGFloat(w), CGFloat(h)); move(-600) }
+      tapIn(f); wait(3); state("\(n)-open", f)
+      let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
+      log("hide key \(hide.exists)"); if hide.exists { tapIn(hide) }; wait(4); state("\(n)-hidden", f)
+      tapIn(f); wait(3); state("\(n)-again", f)
+      let hide2 = app.keyboards.buttons["Hide keyboard"].firstMatch; if hide2.exists { tapIn(hide2) }; wait(3)
+    }
   }
 
   func testHome() {
