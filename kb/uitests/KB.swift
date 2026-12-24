@@ -85,7 +85,7 @@ final class KB: XCTestCase {
 
   /// The issue's steps on one text field, then the window moves and closes a resize alone doesn't cover.
   func scenario(_ field: XCUIElement, close: () -> Void) {
-    resize(700, 560); move(-600); state("a-small-at-top", field)
+    resize(800, 560); move(-600); state("a-small-at-top", field)
     guard field.exists else { dump(app, "nofield"); return }
     tapIn(field); wait(2); state("b-keyboard-outside", field); dump(app, "keyboard")
     move(330); state("c-moved-down-over-keyboard", field)
@@ -94,9 +94,9 @@ final class KB: XCTestCase {
       app.buttons["Hide keyboard"].firstMatch, app.keyboards.buttons["dismiss"].firstMatch].first { $0.exists }
     log("hide key \(hide != nil)")
     hide?.tap(); wait(2); state("e-hidden-by-key", field)
-    resize(700, 1000); state("f-grown-after-hide", field)
+    resize(800, 1000); state("f-grown-after-hide", field)
     tapIn(field); wait(2); state("g-keyboard-overlaps", field)
-    resize(700, 560); state("h-shrunk-with-keyboard", field)
+    resize(800, 560); state("h-shrunk-with-keyboard", field)
     close(); wait(2); state("i-closed", field)
   }
 
@@ -132,6 +132,7 @@ final class KB: XCTestCase {
     if pc.waitForExistence(timeout: 20) { tapIn(pc) }
     let row = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'login-form'")).firstMatch
     log("row \(row.waitForExistence(timeout: 60))"); wait(3); shot("computer"); dump(app, "computer")
+    if UIDevice.current.userInterfaceIdiom == .pad { resize(800, 1000); wait(3); shot("wide") }
     if row.exists { tapIn(row) }
     log("composer \(app.webViews.textViews.firstMatch.waitForExistence(timeout: 45))")
     wait(3); shot("chat"); dump(app, "chat")
