@@ -116,8 +116,12 @@ final class KB: XCTestCase {
 
   func testRestore() {
     continueAfterFailure = true; tag = "restore-"
-    app.launch(); wait(6); let f = app.textFields.firstMatch
-    for i in 0..<3 { tapIn(f); wait(2.5); state("\(i)", f) }
+    openChat(); move(-600); resize(790, 640)
+    let f = app.webViews.textFields.firstMatch
+    tapIn(f); wait(2.5); state("search", f); tapAt(373, 646); wait(2.5); state("full-keyboard", f)
+    // The composer first shows the pill too when the keyboard is still minimized.
+    let c = app.buttons["Close search"].firstMatch; if c.exists { tapIn(c); wait(1) }
+    let m = app.webViews.textViews.firstMatch; tapIn(m); wait(2.5); state("composer", m); dump(app, "composer")
   }
 
   func testHome() {
